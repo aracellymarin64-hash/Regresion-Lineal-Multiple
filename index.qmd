@@ -26,7 +26,7 @@ format:
     smooth-scroll: true
     link-external-newwindow: true
     code-overflow: scroll
-    css: estilos.css
+    
     
 editor: visual
 
@@ -42,7 +42,7 @@ knitr:
 
 ```{=html}
 <div style="position:absolute; top:10px; right:10px;">
-<img src="Logo_Esap.png" width="170">
+<img src="Logo_Esap.png" width="180">
 </div>
 ```
 
@@ -238,7 +238,7 @@ La referencia $4/n$ para distancia de Cook es una regla exploratoria, no un crit
 ## Resumen de los diagnósticos
 
 | Supuesto o aspecto | Herramienta | Señal de alerta |
-|:---|:---|:---|
+|:-----------------------|:-----------------------|:-----------------------|
 | Linealidad | Residuos vs. ajustados y predictores | Curvatura o patrón sistemático |
 | Independencia | Diseño, orden temporal, Durbin-Watson cuando proceda | Dependencia o autocorrelación |
 | Homoscedasticidad | Residuos vs. ajustados, Breusch-Pagan | Embudo o evidencia de varianza no constante |
@@ -253,7 +253,7 @@ La referencia $4/n$ para distancia de Cook es una regla exploratoria, no un crit
 Una alcaldía desea analizar los factores relacionados con la satisfacción de los ciudadanos con la atención recibida. Se dispone de información de 80 jornadas de atención. La variable respuesta es el puntaje promedio de satisfacción, en una escala de 0 a 100. Se consideran como posibles predictores el tiempo promedio de espera, el número de funcionarios disponibles, las horas de capacitación del equipo y el porcentaje de trámites digitalizados.
 
 | Variable       | Descripción                                  | Unidad       |
-|:---------------|:---------------------------------------------|:-------------|
+|:---------------|:---------------------------------------|:---------------|
 | satisfaccion   | Puntaje promedio de satisfacción (respuesta) | Escala 0–100 |
 | espera         | Tiempo promedio de espera                    | Minutos      |
 | funcionarios   | Número de funcionarios disponibles           | Personas     |
