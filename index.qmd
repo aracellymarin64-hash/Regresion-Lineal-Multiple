@@ -1,0 +1,780 @@
+---
+title: "Regresión lineal múltiple"
+subtitle: "Fundamentos teóricos y desarrollo del ejercicio aplicado"
+author: 
+  - name: Aracelly Marin Quintero<br>Luisa Fernanda Acosta Mesa<br>Yenifer Echeverry Rubio<br>Gustavo Andres Gonzalez 
+    affiliation: "Escuela Superior de Administración Pública - ESAP"
+    affiliation-url: "https://www.esap.edu.co/"
+date: today
+lang: es
+title-block-banner: "#98b6ed"
+title-block-banner-color: "#0b1f4d"
+
+format:
+  html:
+    page-layout: full
+    fontsize: 14pt
+    toc: true
+    toc-depth: 3
+    toc-location: right
+    number-sections: true
+    code-fold: true
+    code-summary: "Ver código"
+    theme: cosmo
+    highlight-style: monokai
+    html-math-method: katex
+    smooth-scroll: true
+    link-external-newwindow: true
+    code-overflow: scroll
+    css: estilos.css
+    
+editor: visual
+
+knitr:
+  opts_chunk:
+    message: false
+    warning: false
+    fig.align: center
+    fig.width: 6
+    fig.height: 6
+    out.width: "70%"
+---
+
+```{=html}
+<div style="position:absolute; top:10px; right:10px;">
+<img src="Logo_Esap.png" width="170">
+</div>
+```
+
+```{=html}
+<style>
+body{
+  background-color:#FFFFFF;
+  text-align:justify;
+}
+</style>
+```
+
+```{r}
+#| label: paquetes
+#| include: false
+# Instalar una sola vez desde la consola:
+# install.packages(c("tidyverse", "broom", "lmtest", "sandwich", "car", "knitr"))
+library(tidyverse)
+library(broom)
+library(lmtest)
+library(sandwich)
+library(car)
+```
+
+# Presentación
+
+La regresión lineal múltiple es una técnica estadística que permite estudiar la relación entre una variable respuesta cuantitativa y dos o más variables explicativas. Además de estimar la asociación entre las variables, el modelo permite realizar predicciones y evaluar cuánto aporta cada predictor, manteniendo constantes los demás.
+
+En este material se estudia la formulación del modelo, la interpretación de sus coeficientes, la estimación por mínimos cuadrados ordinarios y la validación de los principales supuestos. Se utiliza un ejercicio simulado en el contexto de la administración pública.
+
+::: callout-note
+**Resultados de aprendizaje**
+
+Al finalizar, el estudiante podrá:
+
+1.  Explicar el propósito y la estructura de un modelo de regresión lineal múltiple.
+
+2.  Estimar un modelo en R e interpretar sus coeficientes, pruebas de significancia y medidas de ajuste.
+
+3.  Examinar los supuestos mediante gráficos y pruebas estadísticas.
+
+4.  Identificar problemas de multicolinealidad y observaciones influyentes.
+
+5.  Comunicar los resultados con criterio estadístico, sin confundir asociación con causalidad.
+:::
+
+# Conceptos fundamentales
+
+## ¿Qué es la regresión lineal múltiple?
+
+Es un método que modela el valor esperado de una variable cuantitativa $Y$ en función de $k$ variables explicativas $X_1, X_2, \ldots, X_k$.
+
+Por ejemplo, una entidad pública puede estudiar si el número mensual de trámites atendidos se relaciona con las horas de capacitación del personal, los años de experiencia y el nivel de implementación tecnológica.
+
+La regresión es **múltiple** porque incorpora más de una variable explicativa. Se diferencia de la regresión lineal simple, que utiliza un solo predictor.
+
+## Ecuación del modelo
+
+El modelo poblacional se expresa como:
+
+$$
+Y_i = \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \cdots + \beta_k X_{ki} + \varepsilon_i
+$$
+
+Donde:
+
+- $Y_i$: valor de la variable respuesta para la observación $i$.
+- $\beta_0$: intercepto o valor esperado de $Y$ cuando todos los predictores valen cero.
+- $\beta_j$: cambio esperado en $Y$ asociado con un aumento de una unidad en $X_j$, manteniendo constantes los demás predictores.
+- $X_{ji}$: valor del predictor $j$ para la observación $i$.
+- $\varepsilon_i$: término de error aleatorio.
+
+Una vez estimado el modelo, se obtiene:
+
+$$
+\widehat{Y}_i = b_0 + b_1 X_{1i} + \cdots + b_k X_{ki}
+$$
+
+El residuo de cada observación es:
+
+$$
+e_i = Y_i - \widehat{Y}_i
+$$
+
+## Estimación por mínimos cuadrados ordinarios
+
+El método de mínimos cuadrados ordinarios (MCO) selecciona los coeficientes que minimizan la suma de los cuadrados de los residuos:
+
+$$
+SCE = \sum_{i=1}^{n}(Y_i-\widehat{Y}_i)^2
+$$
+
+En notación matricial:
+
+$$
+\widehat{\beta} = (X'X)^{-1}X'Y
+$$
+
+siempre que la matriz $X'X$ sea invertible. La multicolinealidad perfecta impide obtener una solución única por esta expresión.
+
+## ¿Cómo se evalúa el modelo?
+
+- $R^2$: proporción de la variabilidad observada de $Y$ explicada por el conjunto de predictores en la muestra.
+
+- $R^2$ ajustado: ajusta el $R^2$ teniendo en cuenta el número de predictores y el tamaño de muestra.
+
+- **Prueba F global:** contrasta si todos los coeficientes de pendiente son simultáneamente cero.
+
+- **Pruebas t individuales:** evalúan si cada coeficiente de pendiente es diferente de cero, condicionado a los demás predictores.
+
+- **Error estándar residual:** resume el tamaño típico de los residuos en las unidades de $Y$.
+
+Un $R^2$ alto no demuestra que el modelo sea correcto ni que exista causalidad.
+
+# Supuestos y diagnóstico del modelo
+
+Los supuestos se refieren principalmente al comportamiento del error del modelo y a la especificación de la relación. No todos se verifican con una sola prueba. Se recomienda combinar gráficos, pruebas estadísticas y conocimiento del contexto.
+
+## Linealidad y especificación adecuada
+
+Se supone que la media condicional de $Y$ puede representarse adecuadamente mediante una combinación lineal de los predictores incluidos. La linealidad se refiere a los parámetros; pueden incorporarse transformaciones o términos polinómicos si la teoría y los gráficos lo justifican.
+
+**Diagnóstico:** gráfico de residuos frente a valores ajustados y gráficos de residuos frente a cada predictor. Se espera una nube sin patrones sistemáticos. Curvaturas pueden indicar relaciones no lineales o variables omitidas.
+
+## Independencia de los errores
+
+Los errores de distintas observaciones no deben presentar dependencia relevante. Es especialmente importante cuando los datos están ordenados en el tiempo, por ejemplo, mediciones mensuales de una misma entidad.
+
+Diagnóstico: revisar cómo se recolectaron los datos y, cuando el orden tenga significado temporal, examinar residuos según el tiempo y utilizar una prueba apropiada, como Durbin-Watson para autocorrelación de primer orden en determinados modelos.
+
+::: callout-warning
+La prueba Durbin-Watson no debe interpretarse mecánicamente en datos transversales cuyo orden de filas es arbitrario. La independencia también depende del diseño de muestreo y de la estructura de los datos.
+:::
+
+## Homoscedasticidad
+
+Se supone que la varianza del error condicional a los predictores es constante:
+
+$$
+Var(\varepsilon_i \mid X) = \sigma^2
+$$
+
+Cuando la dispersión de los errores cambia según el nivel ajustado o los predictores, existe heteroscedasticidad.
+
+**Diagnóstico gráfico:** residuos frente a valores ajustados. Una forma de embudo puede sugerir varianza no constante.
+
+**Prueba:** Breusch-Pagan. Sus hipótesis son:
+
+- $H_0$: varianza constante (homoscedasticidad).
+- $H_1$: varianza no constante (heteroscedasticidad).
+
+Con un nivel de significancia de 0.05, un valor p menor que 0.05 aporta evidencia contra la homoscedasticidad. Un valor p mayor o igual que 0.05 significa que no se rechaza $H_0$; no demuestra que el supuesto sea verdadero.
+
+## Normalidad de los errores
+
+Para la inferencia clásica exacta en muestras pequeñas se suele asumir que los errores condicionales son normales:
+
+$$
+\varepsilon_i \mid X \sim N(0,\sigma^2)
+$$
+
+La normalidad se refiere a los errores no observables; en la práctica se examinan los residuos como aproximación.
+
+**Diagnóstico:** gráfico Q-Q e histograma de residuos.
+
+**Prueba:** Shapiro-Wilk.
+
+- $H_0$: los residuos son compatibles con una distribución normal.
+- $H_1$: los residuos no son compatibles con una distribución normal.
+
+Un valor p pequeño indica evidencia contra la normalidad. La prueba puede detectar desviaciones pequeñas en muestras grandes y tener poca potencia en muestras pequeñas. Por eso debe interpretarse junto con el Q-Q plot y el tamaño de muestra.
+
+La normalidad no es requisito para que los estimadores MCO sean insesgados bajo los demás supuestos pertinentes; es principalmente relevante para la inferencia exacta en muestras pequeñas.
+
+## Ausencia de multicolinealidad severa
+
+Los predictores no deben presentar relaciones lineales exactas y es deseable que no exista multicolinealidad severa. Cuando los predictores están muy correlacionados, los errores estándar pueden aumentar y los coeficientes individuales volverse inestables.
+
+**Diagnóstico:** matriz de correlaciones entre predictores y factor de inflación de la varianza (VIF).
+
+Como reglas orientativas, VIF por encima de 5 puede motivar revisión y por encima de 10 suele considerarse una señal más preocupante. No son límites universales: deben valorarse según el propósito, la teoría y la estructura de los datos.
+
+## Valores atípicos y observaciones influyentes
+
+Una observación puede tener un residuo grande, alto apalancamiento o una influencia importante sobre los coeficientes.
+
+- **Residuo estudentizado:** ayuda a identificar observaciones con respuestas inusuales respecto del modelo.
+- **Apalancamiento (leverage):** mide qué tan extrema es la combinación de predictores.
+- **Distancia de Cook:** resume cuánto cambiaría el ajuste al retirar una observación.
+
+La referencia $4/n$ para distancia de Cook es una regla exploratoria, no un criterio automático para eliminar datos. Toda observación señalada debe revisarse por posibles errores, características legítimas o problemas de especificación.
+
+## Resumen de los diagnósticos
+
+| Supuesto o aspecto | Herramienta | Señal de alerta |
+|:---|:---|:---|
+| Linealidad | Residuos vs. ajustados y predictores | Curvatura o patrón sistemático |
+| Independencia | Diseño, orden temporal, Durbin-Watson cuando proceda | Dependencia o autocorrelación |
+| Homoscedasticidad | Residuos vs. ajustados, Breusch-Pagan | Embudo o evidencia de varianza no constante |
+| Normalidad de residuos | Q-Q plot, histograma, Shapiro-Wilk | Desviaciones marcadas de la diagonal |
+| Multicolinealidad | Correlaciones y VIF | VIF elevados o predictores redundantes |
+| Influencia | Residuos, leverage y Cook | Casos que afectan sustancialmente el ajuste |
+
+# Ejercicio
+
+## Situación problema: gestión de servicios en una alcaldía
+
+Una alcaldía desea analizar los factores relacionados con la satisfacción de los ciudadanos con la atención recibida. Se dispone de información de 80 jornadas de atención. La variable respuesta es el puntaje promedio de satisfacción, en una escala de 0 a 100. Se consideran como posibles predictores el tiempo promedio de espera, el número de funcionarios disponibles, las horas de capacitación del equipo y el porcentaje de trámites digitalizados.
+
+| Variable       | Descripción                                  | Unidad       |
+|:---------------|:---------------------------------------------|:-------------|
+| satisfaccion   | Puntaje promedio de satisfacción (respuesta) | Escala 0–100 |
+| espera         | Tiempo promedio de espera                    | Minutos      |
+| funcionarios   | Número de funcionarios disponibles           | Personas     |
+| capacitacion   | Horas de capacitación del equipo             | Horas        |
+| digitalizacion | Porcentaje de trámites digitalizados         | Porcentaje   |
+
+La pregunta de investigación es: ¿en qué medida el tiempo promedio de espera, el número de funcionarios disponibles, las horas de capacitación del equipo y el porcentaje de trámites digitalizados se relacionan con el puntaje promedio de satisfacción de los ciudadanos?
+
+La selección de las variables explicativas responde a su relación teórica con la calidad de la atención ciudadana, considerando la eficiencia del servicio, la disponibilidad del personal, sus capacidades y la incorporación de herramientas tecnológicas en los trámites administrativos.
+
+## Creación de la base de datos
+
+Se construye una base de datos simulada de 80 jornadas de atención, considerando las variables correspondientes al ejercicio propuesto.
+
+```{r}
+#| label: ejercicio-creacion
+#| message: false
+#| warning: false
+
+set.seed(2027)
+m <- 80
+
+Ejercicio <- tibble(
+  espera = runif(m, 10, 60),
+  funcionarios = sample(3:12, m, replace = TRUE),
+  capacitacion = runif(m, 1, 20),
+  digitalizacion = runif(m, 10, 90)
+) |>
+  mutate(satisfaccion = pmin(100, pmax(0, 94 - 0.52*espera +
+           1.4*funcionarios + 0.5*capacitacion +
+           0.054*digitalizacion + rnorm(m, 0, 5.4))))
+
+head(Ejercicio)
+```
+
+La base de datos es simulada con fines académicos. El puntaje de satisfacción se encuentra limitado a una escala de 0 a 100.
+
+## Exploración de variables
+
+```{r}
+#| label: satisfaccion-resumen
+summary(Ejercicio)
+```
+
+**Interpretación:**
+
+En las 80 jornadas de atención analizadas, el tiempo promedio de espera fue de 38.66 minutos, con valores entre 12.83 y 59.33 minutos. El número promedio de funcionarios disponibles fue de aproximadamente 7 por jornada, mientras que las horas de capacitación presentaron un promedio de 10.08 horas.
+
+El porcentaje promedio de trámites digitalizados fue del 48.68%, con valores entre 10.61% y 88.96%. Por su parte, la satisfacción ciudadana registró un promedio de 90.08 puntos sobre 100.
+
+En general, se observa variabilidad en las condiciones de atención. El límite superior de 100 puntos establecido en la simulación deberá tenerse en cuenta durante la validación de los supuestos del modelo.
+
+## Estimación del modelo
+
+Se estima el modelo de regresión lineal múltiple considerando la satisfacción ciudadana como variable dependiente.
+
+$$
+Y_i = \beta_0 + \beta_1 X_{1i} + \beta_2 X_{2i} + \beta_3 X_{3i} + \beta_4 X_{4i} + \varepsilon_i
+$$
+
+```{r}
+#| label: ejercicio-modelo
+
+modelo <- lm(
+  satisfaccion ~ espera + funcionarios + capacitacion +
+    digitalizacion, data = Ejercicio
+)
+
+summary(modelo)
+```
+
+## Interpretación de la salida
+
+### Ecuación del modelo estimado
+
+A partir de los coeficientes obtenidos mediante el método de mínimos cuadrados ordinarios, se establece la siguiente ecuación de regresión lineal múltiple:
+
+$$
+\widehat{Y}_i = 97.7703 - 0.4525X_{1i} + 0.9752X_{2i} + 0.3035X_{3i} - 0.0009X_{4i}
+$$
+
+Donde:
+
+- $\widehat{Y}_i$: puntaje estimado de satisfacción ciudadana.
+- $X_1$: tiempo promedio de espera.
+- $X_2$: número de funcionarios disponibles.
+- $X_3$: horas de capacitación.
+- $X_4$: porcentaje de trámites digitalizados.
+
+### Interpretación de los coeficientes
+
+- **Intercepto (97.7703):** representa el puntaje esperado de satisfacción cuando todas las variables explicativas son iguales a cero. Su interpretación práctica es limitada, debido a que este escenario no corresponde a las condiciones observadas.
+
+- **Espera (-0.4525):** por cada minuto adicional de espera, se estima una disminución de 0.4525 puntos en la satisfacción ciudadana, manteniendo constantes las demás variables.
+
+- **Funcionarios (0.9752):** por cada funcionario adicional disponible, se estima un incremento de 0.9752 puntos en la satisfacción ciudadana, manteniendo constantes las demás variables.
+
+- **Capacitación (0.3035):** por cada hora adicional de capacitación, se estima un incremento de 0.3035 puntos en la satisfacción ciudadana, manteniendo constantes las demás variables.
+
+- **Digitalización (-0.0009):** por cada punto porcentual adicional de trámites digitalizados, se estima una disminución de 0.0009 puntos en la satisfacción ciudadana, manteniendo constantes las demás variables. Sin embargo, este coeficiente no es estadísticamente significativo.
+
+### Tabla de coeficientes e intervalos de confianza
+
+```{r}
+#| label: ejercicio-coeficientes
+broom::tidy(modelo, conf.int = TRUE) |>
+  knitr::kable(digits = 4)
+```
+
+**Interpretación:**
+
+Los intervalos de confianza del 95% correspondientes al tiempo de espera, número de funcionarios y horas de capacitación no incluyen el cero, lo que respalda su significancia estadística. Por el contrario, el intervalo de confianza de la digitalización incluye el cero, por lo que no existe evidencia estadística suficiente de asociación entre esta variable y la satisfacción ciudadana, manteniendo constantes los demás predictores.
+
+### Significancia estadística de los predictores
+
+Considerando un nivel de significancia de $\alpha = 0.05$, se obtienen los siguientes resultados:
+
+| Variable       | Valor p               | Decisión                          |
+|:---------------|:----------------------|:----------------------------------|
+| Espera         | $< 2 \times 10^{-16}$ | Estadísticamente significativa    |
+| Funcionarios   | $1.55 \times 10^{-5}$ | Estadísticamente significativa    |
+| Capacitación   | 0.0119                | Estadísticamente significativa    |
+| Digitalización | 0.9754                | No estadísticamente significativa |
+
+Los resultados indican que el tiempo promedio de espera, el número de funcionarios disponibles y las horas de capacitación presentan evidencia estadística de asociación con la satisfacción ciudadana.
+
+Por otra parte, el porcentaje de trámites digitalizados no presenta evidencia estadística suficiente de asociación con la satisfacción ciudadana, dado que su valor p es superior a 0.05.
+
+### Medidas de ajuste del modelo
+
+```{r}
+#| label: ejercicio-ajuste
+broom::glance(modelo) |>
+  select(r.squared, adj.r.squared, sigma, statistic, p.value) |>
+  knitr::kable(digits = 4)
+```
+
+**Interpretación:**
+
+- **Coeficiente de determinación (**$R^2 = 0.6582$): el modelo explica el 65.82% de la variabilidad observada en la satisfacción ciudadana. El 34.18% restante corresponde a variabilidad no explicada por el modelo.
+
+- **Coeficiente de determinación ajustado (**$R^2_{ajustado} = 0.6400$): al considerar el número de predictores y el tamaño de la muestra, el coeficiente de determinación ajustado es del 64%.
+
+- **Error estándar residual (5.316):** representa una magnitud típica de los residuos de aproximadamente 5.32 puntos en la escala de satisfacción ciudadana.
+
+- **Prueba F global (36.11):** presenta un valor p inferior a $2.2 \times 10^{-16}$, por lo que se rechaza la hipótesis nula de que todos los coeficientes de pendiente son simultáneamente iguales a cero. En consecuencia, el modelo es globalmente significativo.
+
+En general, el modelo presenta capacidad explicativa sobre la variabilidad de la satisfacción ciudadana en los datos simulados. Sin embargo, es necesario validar los supuestos estadísticos antes de establecer conclusiones definitivas. Las asociaciones identificadas no implican necesariamente relaciones de causalidad.
+
+## Predicción del puntaje de satisfacción
+
+Se construye un escenario ilustrativo con un tiempo promedio de espera de 30 minutos, 8 funcionarios disponibles, 12 horas de capacitación y un porcentaje de trámites digitalizados del 60%.
+
+```{r}
+#| label: satisfaccion-prediccion
+
+nuevo <- data.frame(
+  espera = 30,
+  funcionarios = 8,
+  capacitacion = 12,
+  digitalizacion = 60
+)
+
+predict(modelo, newdata = nuevo, interval = "prediction", level = 0.95)
+```
+
+El intervalo de predicción representa un rango para una observación individual bajo el modelo. Es más amplio que el intervalo de confianza para la media condicional.
+
+**Interpretación:**
+
+Para una jornada de atención con un tiempo promedio de espera de 30 minutos, 8 funcionarios disponibles, 12 horas de capacitación y un porcentaje de trámites digitalizados del 60%, el modelo estima un puntaje de satisfacción ciudadana de 95.59 puntos.
+
+El intervalo de predicción del 95% se encuentra entre 84.85 y 106.32 puntos, lo que refleja la incertidumbre asociada con la predicción de una jornada individual de atención.
+
+Sin embargo, el límite superior supera los 100 puntos establecidos en la escala de satisfacción. Esto evidencia una limitación del modelo de regresión lineal, dado que sus predicciones no están restringidas necesariamente al rango de la variable respuesta.
+
+# Validación de los supuestos en R
+
+## Diagnóstico gráfico general
+
+```{r}
+#| label: diag-diagnostico
+#| fig-width: 7
+#| fig-height: 6
+op <- par(mfrow = c(2, 2))
+plot(modelo)
+par(op)
+```
+
+Los cuatro gráficos de plot.lm() permiten examinar residuos frente a valores ajustados, normalidad aproximada, escala-localización y residuos frente a apalancamiento.
+
+**Interpretación:**
+
+- **Residuos frente a valores ajustados:** se observa una ligera curvatura en la línea de tendencia y un patrón descendente en los valores ajustados más altos, lo que sugiere posibles desviaciones del supuesto de linealidad.
+
+- **Gráfico Q-Q:** la mayoría de los residuos estandarizados se encuentran próximos a la línea diagonal, aunque se presentan algunas desviaciones en los extremos. Esto sugiere una normalidad aproximada de los residuos.
+
+- **Escala-localización:** la dispersión de los residuos no es completamente uniforme, lo que indica una posible variación en la varianza de los errores que deberá comprobarse mediante la prueba de Breusch-Pagan.
+
+- **Residuos frente a apalancamiento:** se identifican las observaciones 20, 38 y 69 como casos que merecen revisión. Su posible influencia sobre el modelo deberá evaluarse mediante la distancia de Cook.
+
+En general, los gráficos permiten identificar posibles desviaciones de los supuestos estadísticos. Estas podrían estar relacionadas con el límite superior de 100 puntos establecido para la variable satisfacción, por lo que es necesario complementar el diagnóstico mediante las pruebas estadísticas correspondientes.
+
+```{r}
+#| label: diag-augment
+#| include: false
+diagnostico <- broom::augment(modelo) |>
+  mutate(observacion = row_number())
+```
+
+## Linealidad y homoscedasticidad: residuos frente a ajustados
+
+```{r}
+#| label: diag-residuos
+#| fig-width: 7
+#| fig-height: 5.5
+ggplot(diagnostico, aes(.fitted, .resid)) +
+  geom_point(color = "steelblue", alpha = 0.75) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_smooth(method = "loess", formula = y ~ x,
+              se = FALSE, color = "indianred") +
+  labs(title = "Residuos frente a valores ajustados",
+       x = "Valores ajustados", y = "Residuos") +
+  theme_minimal() +
+  theme(plot.background = element_rect(fill = "white", colour = NA),
+        panel.background = element_rect(fill = "white", colour = NA))
+```
+
+**Interpretación:**
+
+En el gráfico de residuos frente a valores ajustados se observa que la línea de tendencia presenta una curvatura y no permanece horizontal alrededor de cero, lo que sugiere posibles desviaciones del supuesto de linealidad.
+
+Asimismo, la dispersión de los residuos disminuye para los valores ajustados más altos, lo que indica una posible falta de homoscedasticidad. Este comportamiento podría estar relacionado con la limitación de la variable satisfacción a un máximo de 100 puntos.
+
+Por lo tanto, es necesario complementar el diagnóstico gráfico mediante la prueba de Breusch-Pagan para evaluar la constancia de la varianza de los errores.
+
+## Linealidad: residuos parciales y prueba RESET
+
+```{r}
+#| label: linealidad-predictores
+#| fig-width: 8
+#| fig-height: 7
+car::crPlots(modelo)
+```
+
+```{r}
+#| label: linealidad-reset
+resettest(modelo, power = 2:3, type = "fitted")
+```
+
+**Interpretación:**
+
+La prueba RESET (estadístico = 4.31; p = 0.017) rechaza, con un nivel de 0.05, la hipótesis de que la forma funcional lineal es adecuada. Este resultado es coherente con la curvatura observada y puede estar relacionado con el límite de 100 puntos.
+
+## Normalidad: Q-Q plot e histograma
+
+```{r}
+#| label: diag-qq
+#| fig-width: 7
+#| fig-height: 5.5
+ggplot(diagnostico, aes(sample = .resid)) +
+  stat_qq() + stat_qq_line(color = "indianred") +
+  labs(title = "Gráfico Q-Q de los residuos",
+       x = "Cuantiles teóricos", y = "Cuantiles muestrales") +
+  theme_minimal() +
+  theme(plot.background = element_rect(fill = "white", colour = NA),
+        panel.background = element_rect(fill = "white", colour = NA))
+```
+
+```{r}
+#| label: diag-histograma
+#| fig-width: 7
+#| fig-height: 5.5
+ggplot(diagnostico, aes(.resid)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 20,
+                 fill = "steelblue", color = "white", alpha = 0.8) +
+  stat_function(fun = dnorm,
+                args = list(mean = mean(diagnostico$.resid),
+                            sd = sd(diagnostico$.resid)),
+                color = "indianred") +
+  labs(title = "Distribución de los residuos",
+       x = "Residuos", y = "Densidad") + theme_minimal() +
+  theme(plot.background = element_rect(fill = "white", colour = NA),
+        panel.background = element_rect(fill = "white", colour = NA))
+```
+
+Prueba de Shapiro-Wilk:
+
+```{r}
+#| label: diag-shapiro
+sw <- shapiro.test(residuals(modelo))
+sw
+```
+
+**Interpretación:**
+
+El gráfico Q-Q muestra que la mayor parte de los residuos se ubica cerca de la línea diagonal, aunque se observan pequeñas desviaciones en los extremos. El histograma también presenta una forma aproximadamente simétrica y compatible con una distribución normal.
+
+Además, la prueba de Shapiro-Wilk arrojó un estadístico $W = 0.9958$ y un valor p de 0.9966. Dado que este valor p es mayor que 0.05, no se rechaza la hipótesis nula de normalidad.
+
+En consecuencia, no se encuentra evidencia estadística contra el supuesto de normalidad de los residuos. No obstante, esta conclusión debe interpretarse conjuntamente con los gráficos diagnósticos.
+
+## Homoscedasticidad: prueba de Breusch-Pagan
+
+```{r}
+#| label: diag-bp
+bp <- bptest(modelo)
+bp
+```
+
+- $H_0$: homoscedasticidad.
+- $H_1$: heteroscedasticidad.
+
+**Interpretación:**
+
+La prueba de Breusch-Pagan arrojó un estadístico $BP = 3.0406$, con 4 grados de libertad y un valor p de 0.5511.
+
+Dado que el valor p es superior al nivel de significancia de 0.05, no se rechaza la hipótesis nula de homoscedasticidad. Por lo tanto, no existe evidencia estadística suficiente para afirmar que la varianza de los errores sea no constante.
+
+Aunque el diagnóstico gráfico mostró algunas variaciones en la dispersión de los residuos, la prueba estadística no aporta evidencia significativa de heteroscedasticidad. Sin embargo, esto no demuestra que la varianza sea necesariamente constante.
+
+### Errores estándar robustos tipo HC3
+
+Como análisis complementario, se calculan los errores estándar robustos tipo HC3 para evaluar la estabilidad de la inferencia estadística de los coeficientes estimados.
+
+```{r}
+#| label: diag-hc3
+coeftest(modelo, vcov. = vcovHC(modelo, type = "HC3"))
+```
+
+**Interpretación:**
+
+Al calcular los errores estándar robustos tipo HC3, se observa que los coeficientes estimados permanecen constantes, mientras que los errores estándar y los valores p presentan algunas variaciones.
+
+El tiempo de espera, el número de funcionarios y las horas de capacitación mantienen su significancia estadística al nivel de 0.05. Por su parte, la digitalización continúa siendo estadísticamente no significativa, con un valor p de 0.97659.
+
+Estos resultados muestran que las conclusiones sobre la significancia estadística de los predictores se mantienen al utilizar errores estándar robustos, lo que respalda la estabilidad de la inferencia frente a posibles problemas de heteroscedasticidad.
+
+## Independencia: Durbin-Watson cuando corresponda
+
+```{r}
+#| label: diag-dw
+dw <- dwtest(modelo, alternative = "two.sided")
+dw
+```
+
+- $H_0$: no existe autocorrelación de primer orden.
+- $H_1$: existe autocorrelación de primer orden.
+
+**Interpretación:**
+
+La prueba de Durbin-Watson presentó un estadístico $DW = 1.9707$ y un valor p de 0.8704. El estadístico se encuentra próximo a 2 y el valor p es superior al nivel de significancia de 0.05, por lo que no se rechaza la hipótesis nula de ausencia de autocorrelación de primer orden.
+
+Sin embargo, debido a que las 80 jornadas de atención corresponden a datos simulados sin un orden cronológico definido, este resultado debe considerarse únicamente ilustrativo y no constituye una demostración de la independencia de los errores.
+
+## Multicolinealidad: factor VIF
+
+```{r}
+#| label: diag-vif
+vif_modelo <- car::vif(modelo)
+vif_modelo
+```
+
+**Interpretación:**
+
+Los factores de inflación de la varianza (VIF) obtenidos para las variables explicativas se encuentran entre 1.0098 y 1.0529. Todos los valores son cercanos a 1 e inferiores al umbral de referencia de 5.
+
+La variable digitalización presenta el mayor VIF, con un valor de 1.0529. Sin embargo, este resultado no representa un problema de multicolinealidad.
+
+En consecuencia, no se identifica evidencia de multicolinealidad preocupante entre las variables explicativas del modelo.
+
+También puede examinarse la correlación entre los predictores:
+
+```{r}
+#| label: ejercicio-correlacion
+cor(Ejercicio |> select(espera, funcionarios, capacitacion, digitalizacion))
+```
+
+**Interpretación:**
+
+La matriz de correlaciones muestra asociaciones lineales débiles entre las variables explicativas. La mayor correlación en valor absoluto se presenta entre la capacitación y la digitalización, con un coeficiente de -0.1713.
+
+Los coeficientes de correlación entre los predictores son cercanos a cero, lo que indica que no existen asociaciones lineales fuertes entre ellos.
+
+Estos resultados son coherentes con los valores obtenidos mediante el factor VIF y respaldan la ausencia de multicolinealidad preocupante en el modelo de regresión lineal múltiple.
+
+## Observaciones influyentes: distancia de Cook
+
+```{r}
+#| label: diag-cook
+#| fig-width: 7
+#| fig-height: 5.5
+ggplot(diagnostico, aes(observacion, .cooksd)) +
+  geom_col(fill = "steelblue") +
+  geom_hline(yintercept = 4/nobs(modelo),
+             linetype = "dashed", color = "indianred") +
+  labs(title = "Distancia de Cook por observación",
+       subtitle = "La línea discontinua representa la referencia exploratoria 4/n",
+       x = "Observación", y = "Distancia de Cook") +
+  theme_minimal() +
+  theme(plot.background = element_rect(fill = "white", colour = NA),
+        panel.background = element_rect(fill = "white", colour = NA))
+```
+
+**Identificar los casos con mayor distancia de Cook:**
+
+```{r}
+#| label: diag-cook-tabla
+diagnostico |>
+  transmute(observacion, cooks_distance = .cooksd) |>
+  arrange(desc(cooks_distance)) |>
+  slice_head(n = 10)
+```
+
+**Interpretación:**
+
+Para evaluar las observaciones potencialmente influyentes, se utiliza como referencia exploratoria:
+
+$$
+\frac{4}{n} = \frac{4}{80} = 0.05
+$$
+
+Los resultados muestran que las observaciones 4, 20, 38, 42 y 69 superan el umbral de referencia. La observación 38 presenta la mayor distancia de Cook, con un valor de 0.1735, lo que indica que podría ejercer una mayor influencia sobre el ajuste del modelo.
+
+Estas cinco observaciones merecen revisión; sin embargo, superar el umbral no constituye un criterio suficiente para eliminarlas automáticamente. Por lo tanto, se conservan las observaciones y se reconoce su posible influencia en los resultados del modelo.
+
+## Análisis de sensibilidad
+
+### Modelo sin las observaciones influyentes
+
+```{r}
+#| label: sensibilidad-cook
+influyentes <- which(cooks.distance(modelo) > 4 / nobs(modelo))
+modelo_sin <- update(modelo, data = Ejercicio[-influyentes, ])
+car::compareCoefs(modelo, modelo_sin)
+summary(modelo_sin)$r.squared
+```
+
+**Interpretación:**
+
+Al excluir las cinco observaciones señaladas, los signos y las conclusiones de significancia se mantienen. Sin embargo, el coeficiente de funcionarios pasa de 0.98 a 0.68, el de capacitación de 0.30 a 0.38 y el $R^2$ de 0.658 a 0.739. Por tanto, las magnitudes son sensibles a estos casos. La exclusión es solo un ejercicio de comparación.
+
+### Modelo Tobit para datos censurados
+
+De las 80 jornadas, 19 (23.75 %) tienen exactamente 100 puntos. El modelo Tobit tiene en cuenta este límite.
+
+```{r}
+#| label: sensibilidad-tobit
+sum(Ejercicio$satisfaccion == 100)
+
+modelo_tobit <- survival::survreg(
+  survival::Surv(satisfaccion, satisfaccion < 100, type = "right") ~
+    espera + funcionarios + capacitacion + digitalizacion,
+  data = Ejercicio, dist = "gaussian"
+)
+summary(modelo_tobit)
+```
+
+**Interpretación:**
+
+En el modelo Tobit los coeficientes describen la satisfacción latente (sin el tope), por lo que no equivalen exactamente a cambios en el puntaje observado. El coeficiente de espera es -0.60, el de funcionarios 1.47 y el de capacitación 0.27 (p = 0.042); la digitalización continúa sin ser significativa (p = 0.778). Esto indica que el modelo lineal probablemente atenúa los efectos de la espera y de los funcionarios.
+
+## Tabla resumen de pruebas
+
+```{r}
+#| label: diag-pruebas
+resumen_pruebas <- tibble(
+  Prueba = c("Breusch-Pagan", "Shapiro-Wilk", "Durbin-Watson"),
+  Estadistico = c(unname(bp$statistic), unname(sw$statistic),
+                  unname(dw$statistic)),
+  Valor_p = c(bp$p.value, sw$p.value, dw$p.value),
+  Hipotesis_nula = c("Varianza constante", "Normalidad", 
+                    "Sin autocorrelación de primer orden")
+) |>
+  mutate(Decision_05 = case_when(
+    Prueba == "Durbin-Watson" ~ "No aplicable al diseño",
+    Valor_p < 0.05 ~ "Rechaza H0",
+    TRUE ~ "No rechaza H0"
+  ))
+knitr::kable(resumen_pruebas, digits = 4)
+```
+
+**Interpretación:**
+
+Los resultados de las pruebas estadísticas muestran que no existe evidencia suficiente para rechazar los supuestos de homoscedasticidad y normalidad de los errores, dado que los valores p de Breusch-Pagan y Shapiro-Wilk son superiores al nivel de significancia de 0.05.
+
+La prueba de Durbin-Watson presenta un estadístico cercano a 2; sin embargo, su interpretación es únicamente ilustrativa debido a que los datos simulados no poseen un orden cronológico definido.
+
+Adicionalmente, los factores VIF no evidencian problemas de multicolinealidad preocupante. No obstante, el diagnóstico gráfico sugiere posibles desviaciones de la linealidad y la distancia de Cook identifica cinco observaciones potencialmente influyentes.
+
+En consecuencia, el modelo presenta resultados estadísticos favorables en varios aspectos, aunque deben reconocerse las limitaciones identificadas durante su validación.
+
+# Conclusiones
+
+El modelo de regresión lineal múltiple, estimado con 80 jornadas simuladas de atención, resultó globalmente significativo (F = 36.11; p \< 0.001) y explicó el 65.82 % de la variabilidad de la satisfacción ciudadana ($R^2$ ajustado = 0.640), con un error estándar residual de 5.32 puntos.
+
+Manteniendo constantes los demás predictores, cada minuto adicional de espera se asoció con 0.45 puntos menos de satisfacción, cada funcionario adicional con 0.98 puntos más y cada hora de capacitación con 0.30 puntos más. No se encontró evidencia de asociación para la digitalización (p = 0.975), lo cual no demuestra que su efecto sea nulo.
+
+No se encontró evidencia contra la normalidad ni contra la homoscedasticidad, y no se identificó multicolinealidad preocupante. En cambio, la prueba RESET (p = 0.017) y los gráficos indican problemas en la forma funcional. Además, el 23.75 % de las jornadas alcanza el máximo de la escala. Un modelo Tobit conserva las conclusiones de significancia, pero estima efectos mayores de la espera y de los funcionarios sobre la satisfacción latente. Al excluir cinco observaciones influyentes también se mantienen las conclusiones, aunque cambian algunas magnitudes.
+
+En consecuencia, la dirección de las asociaciones de espera, funcionarios y capacitación es consistente entre los modelos comparados, pero las magnitudes y las predicciones del modelo lineal deben interpretarse con cautela, especialmente cerca de 100 puntos. Como los datos son simulados, los resultados no sustentan por sí solos decisiones institucionales; se recomienda replicar el análisis con información real.
+
+# Lista de verificación para el informe
+
+Antes de entregar el trabajo, compruebe que el informe incluya:
+
+- Pregunta de investigación y descripción de las variables.
+- Justificación de la selección de predictores.
+- Ecuación del modelo estimado.
+- Interpretación de coeficientes e intervalos de confianza.
+- Interpretación de $R^2$, $R^2$ ajustado y prueba F.
+- Gráficos de diagnóstico.
+- Evaluación de linealidad, independencia, homoscedasticidad y normalidad.
+- Evaluación de multicolinealidad.
+- Revisión de observaciones influyentes.
+- Conclusión contextualizada y limitaciones del análisis.
+
+# Bibliografía básica
+
+- Field, A., Miles, J., & Field, Z. (2012). *Discovering statistics using R*. SAGE.
+- James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). *An introduction to statistical learning: With applications in R* (2nd ed.). Springer. <https://www.statlearning.com/>
+- Montgomery, D. C., Peck, E. A., & Vining, G. G. (2021). *Introduction to linear regression analysis* (6th ed.). Wiley.
+- R Core Team. (2024). *R: A language and environment for statistical computing*. R Foundation for Statistical Computing. <https://www.r-project.org/>
+- Wooldridge, J. M. (2020). *Introductory econometrics: A modern approach* (7th ed.). Cengage.
